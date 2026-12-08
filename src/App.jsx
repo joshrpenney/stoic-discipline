@@ -500,15 +500,26 @@ export default function App() {
     return {days, monthLabel:now.toLocaleDateString("en-GB",{month:"long",year:"numeric"})};
   }, [dailyLogs]);  const streak = useMemo(() => {
     const logs = new Map(dailyLogs.map(log => [log.date || log.id, log]));
+    const habitById = new Map(habits.map(h => [h.id, h]));
     const scheduledNonNegotiables = date => habits
       .filter(h => h.active !== false && h.nonNegotiable)
+      .filter(h => (Array.isArray(h.daysOfWeek) && h.daysOfWeek.length ? h.daysOfWeek : [0,1,2,3,4,5,6]).includes(date.getDay()))
       .map(h => h.id);
     const dayStatus = date => {
       const key = dayKey(date), log = logs.get(key);
-      const dueIds = Array.isArray(log?.dueNonNegotiableIds) ? log.dueNonNegotiableIds : scheduledNonNegotiables(date);
-      if (!dueIds.length) return "skip";
-      if (!log) return "missed";
+      if (!log) return scheduledNonNegotiables(date).length ? "missed" : "skip";
       const completed = log.completed || {};
+      // Prefer the exact non-negotiable snapshot. Older records only stored dueHabitIds,
+      // so infer their non-negotiables from the habit definitions that still exist.
+      let dueIds;
+      if (Array.isArray(log.dueNonNegotiableIds)) {
+        dueIds = log.dueNonNegotiableIds;
+      } else if (Array.isArray(log.dueHabitIds)) {
+        dueIds = log.dueHabitIds.filter(id => habitById.get(id)?.nonNegotiable);
+      } else {
+        dueIds = Object.keys(completed).filter(id => habitById.get(id)?.nonNegotiable);
+      }
+      if (!dueIds.length) return "skip";
       return dueIds.every(id => completed[id] === true) ? "kept" : "missed";
     };
     const cursor = new Date(); cursor.setHours(12,0,0,0);
