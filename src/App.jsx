@@ -168,6 +168,9 @@ export default function App() {
   const [confirmStreakRecovery, setConfirmStreakRecovery] = useState(false);
   const [streakRecoveryUsed, setStreakRecoveryUsed] = useState(false);
   const [streakRecoveryBusy, setStreakRecoveryBusy] = useState(false);
+  const [historicalRepairUsed, setHistoricalRepairUsed] = useState(false);
+  const [confirmHistoricalRepair, setConfirmHistoricalRepair] = useState(false);
+  const [historicalRepairBusy, setHistoricalRepairBusy] = useState(false);
   const [xpToast, setXpToast] = useState(null);
   const [unlockCelebration, setUnlockCelebration] = useState(null);
   const [streakCelebration, setStreakCelebration] = useState(null);
@@ -1160,6 +1163,60 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (!user || !db) { setHistoricalRepairUsed(false); return; }
+    return onSnapshot(doc(db,"users",user.uid,"settings","streakHistoricalRepair"), snapshot => {
+      setHistoricalRepairUsed(snapshot.exists() && snapshot.data().used === true);
+    }, e => setError("Could not check historical streak repair status: " + e.message));
+  }, [user]);
+
+  async function restoreHistoricalStreak() {
+    if (!user || !db || !confirmHistoricalRepair || historicalRepairBusy || historicalRepairUsed) return;
+    const start = new Date(2026, 10, 3, 12);
+    const end = new Date(); end.setHours(12,0,0,0);
+    if (end < start) { setError("The requested streak dates are invalid."); return; }
+    const nonNegotiables = activeHabits.filter(h => h.nonNegotiable);
+    if (!nonNegotiables.length) { setError("No active non-negotiables were found. No records were changed."); return; }
+    const dates = [];
+    for (const d = new Date(start); d <= end; d.setDate(d.getDate()+1)) dates.push(new Date(d));
+    setHistoricalRepairBusy(true); setError(""); setNotice("");
+    const repairRef = doc(db,"users",user.uid,"settings","streakHistoricalRepair");
+    try {
+      await runTransaction(db, async transaction => {
+        const repairSnap = await transaction.get(repairRef);
+        if (repairSnap.exists() && repairSnap.data().used === true) throw new Error("This historical streak repair has already been applied.");
+        const refs = dates.map(date => ({date,key:dayKey(date),ref:doc(db,"users",user.uid,"dailyLogs",dayKey(date))}));
+        const snapshots = [];
+        for (const item of refs) snapshots.push(await transaction.get(item.ref));
+        refs.forEach((item,index) => {
+          const existing = snapshots[index].exists() ? snapshots[index].data() : {};
+          const dueIds = nonNegotiables
+            .filter(h => (Array.isArray(h.daysOfWeek) && h.daysOfWeek.length ? h.daysOfWeek : [0,1,2,3,4,5,6]).includes(item.date.getDay()))
+            .map(h => h.id);
+          if (!dueIds.length) return;
+          const completed = { ...(existing.completed || {}) };
+          dueIds.forEach(id => { completed[id] = true; });
+          transaction.set(item.ref, {
+            date: item.key,
+            completed,
+            dueNonNegotiableIds: dueIds,
+            streakHistoryRepair: { from: "2026-11-03", reason: "User-confirmed restoration of historical non-negotiable check-ins" },
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        });
+        transaction.set(repairRef, {
+          used: true, startDate: "2026-11-03", endDate: dayKey(end),
+          repairedAt: serverTimestamp(), reason: "User-confirmed restoration of 36-day streak"
+        });
+      });
+      setHistoricalRepairUsed(true);
+      setConfirmHistoricalRepair(false);
+      setNotice("Your streak history from 3 November through today has been restored. XP and achievements were left unchanged.");
+    } catch (e) {
+      setError("Could not restore the historical streak: " + e.message);
+    } finally { setHistoricalRepairBusy(false); }
+  }
+
+  useEffect(() => {
     if (!user || !db) { setStreakRecoveryUsed(false); return; }
     return onSnapshot(doc(db,"users",user.uid,"settings","streakRecovery"), snapshot => {
       setStreakRecoveryUsed(snapshot.exists() && snapshot.data().used === true);
@@ -1746,6 +1803,11 @@ export default function App() {
   <div className="streak-recovery-copy"><p className="eyebrow">MISSED A CHECK-IN?</p><strong>Restore yesterday's streak</strong><span>If you completed your five non-negotiables but forgot to tick them off, you can record that once. This does not award XP.</span></div>
   {!confirmStreakRecovery ? <button type="button" className="quiet-account-button" onClick={()=>{setConfirmStreakRecovery(true);setError("");setNotice("");}}>Restore streak</button> : <div className="streak-recovery-confirm"><p>Confirm that you completed all five non-negotiables yesterday?</p><div><button type="button" className="quiet-account-button" onClick={()=>setConfirmStreakRecovery(false)}>Cancel</button><button type="button" className="primary" disabled={streakRecoveryBusy} onClick={recoverMissedStreakDay}>{streakRecoveryBusy?"Restoring…":"Yes, restore"}</button></div></div>}
 </section>}
+{!historicalRepairUsed && <section className="streak-recovery-card">
+  <div className="streak-recovery-copy"><p className="eyebrow">HISTORICAL STREAK RESTORE</p><strong>Restore 3 November – today</strong><span>This records your non-negotiables as completed on each scheduled day in that period. It does not award XP or achievements.</span></div>
+  {!confirmHistoricalRepair ? <button type="button" className="quiet-account-button" onClick={()=>{setConfirmHistoricalRepair(true);setError("");setNotice("");}}>Restore 36 days</button> : <div className="streak-recovery-confirm"><p>Confirm that you want to restore your streak from 3 November 2026 through today, 8 December 2026?</p><div><button type="button" className="quiet-account-button" onClick={()=>setConfirmHistoricalRepair(false)}>Cancel</button><button type="button" className="primary" disabled={historicalRepairBusy} onClick={restoreHistoricalStreak}>{historicalRepairBusy?"Restoring…":"Confirm restore"}</button></div></div>}
+</section>}
+{historicalRepairUsed && <p className="streak-recovery-used">Historical streak restoration has been applied.</p>}
 {streakRecoveryUsed && <p className="streak-recovery-used">Your one-time streak recovery has already been used.</p>}
 <button type="button" className="level-card rank-open-card" onClick={()=>{setShowRanksPage(true);window.scrollTo({top:0,behavior:"smooth"});}} aria-label="Open all ranks and achievements"><div className="rank-open-card-copy"><p className="eyebrow">CURRENT RANK</p><h2>Level {levelInfo.level} · {levelInfo.name}</h2><p className="rank-actions-completed">{Number(progression.totalActions||0).toLocaleString()} actions completed</p></div><div className="rank-open-card-action"><span>Ranks & achievements</span><ChevronRight size={20}/></div></button>
 <section className="community-section profile-library-section level-card profile-library-card"><button type="button" className="profile-collapse-toggle" aria-expanded={showProfileLibrary} onClick={()=>setShowProfileLibrary(v=>!v)}><span><p className="eyebrow">YOUR READING JOURNEY</p><strong>Library</strong><small>{books.filter(b=>!!b.finishedAt).length} read · {books.filter(b=>!b.finishedAt).length} currently reading</small></span><ChevronDown className={showProfileLibrary?"is-open":""} size={21}/></button>{showProfileLibrary && <div className="profile-collapse-content"><section className="book-section"><div className="reading-list-heading"><div><p className="eyebrow">IN PROGRESS</p><h2>Currently reading</h2></div><span className="book-count-finished">{books.filter(b=>!b.finishedAt).length}</span></div><div className="book-list">{books.filter(b=>!b.finishedAt).map((book,i)=><article className="book-item book-progress-item" key={book.id}><div className="book-cover">{book.cover?<img src={book.cover} alt={book.title+" book cover"}/>:<BookOpen size={21}/>}<span>{String(i+1).padStart(2,"0")}</span></div><div className="book-info"><strong>{book.title}</strong><span>{book.author||"Author not added"}</span><div className="book-dates"><span><small>STARTED</small>{book.startedAt?new Date(book.startedAt+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"Not recorded"}</span><span><small>CURRENT PAGE</small>{Number(book.currentPage)||1}{book.pageCount?" / "+book.pageCount:""}</span></div></div></article>)}{!books.some(b=>!b.finishedAt)&&<div className="empty"><BookOpen size={25}/><p>No books currently in progress.</p></div>}</div></section><section className="book-section completed-book-section"><div className="reading-list-heading"><div><p className="eyebrow">A LIBRARY OF FINISHED IDEAS</p><h2>Books read</h2></div><span className="book-count-finished">{books.filter(b=>!!b.finishedAt).length}</span></div><div className="book-list">{books.filter(b=>!!b.finishedAt).map((book,i)=><article className="book-item completed-book-item" key={book.id}><div className={"book-cover completed-cover"+(book.cover?" has-book-cover":"")}>{book.cover?<img src={book.cover} alt={book.title+" book cover"} loading="lazy"/>:<Check size={21}/>}</div><div className="book-info"><strong>{book.title}</strong><span>{book.author||"Author not added"}</span><div className="book-dates"><span><small>FINISHED</small>{new Date(book.finishedAt+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</span></div></div></article>)}{!books.some(b=>!!b.finishedAt)&&<div className="empty"><BookOpen size={25}/><p>Your finished books will appear here.</p></div>}</div></section></div>}</section>
