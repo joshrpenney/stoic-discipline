@@ -2139,3 +2139,6 @@ button:focus:not(:focus-visible), a:focus:not(:focus-visible), [role="button"]:f
 :root[data-theme="light"] .nav-today .nav-icon-wrap,:root[data-theme="rose"] .nav-today .nav-icon-wrap,:root[data-theme="lavender"] .nav-today .nav-icon-wrap{
   background:linear-gradient(145deg,var(--gold-bright),var(--gold))!important;border-color:var(--soft-ink)!important;color:#fffdf8!important;
 }
+
+.streak-recovery-card{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0;padding:16px;border:1px solid #48402f;border-radius:16px;background:#211f1a}.streak-recovery-copy{display:grid;gap:6px;flex:1}.streak-recovery-copy .eyebrow{margin:0}.streak-recovery-copy strong{font-family:inherit;font-size:14px;color:#e8e1d3}.streak-recovery-copy span,.streak-recovery-confirm p,.streak-recovery-used{font-size:12px;line-height:1.55;color:#999286}.streak-recovery-confirm{display:grid;gap:8px}.streak-recovery-confirm>div{display:flex;gap:8px;flex-wrap:wrap}.streak-recovery-card .quiet-account-button{white-space:nowrap}.streak-recovery-used{margin:14px 0;padding:12px;border:1px solid #39352c;border-radius:12px}
+@media(max-width:520px){.streak-recovery-card{align-items:flex-start;flex-direction:column}.streak-recovery-card>.quiet-account-button{align-self:flex-start}}
