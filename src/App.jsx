@@ -9,7 +9,6 @@ import {
 } from "firebase/firestore";
 import { Activity, BookOpen, Check, Circle, Dumbbell, Flame, LogOut, Plus, ShieldCheck, Sunrise, Moon, Footprints, Target, Trash2, Trophy, Award, Star, Sparkles, Settings, Pencil, ArrowLeft, ChevronRight, ChevronDown, Users, UserPlus, UserCheck, Search, RefreshCw, Bell, X, Shield, Swords, Flame as FlameRank, Mountain, Eye, Compass, Crown, Sun, Gem, Infinity as InfinityIcon, Landmark, CalendarCheck, Bookmark, CalendarDays, Library, GraduationCap, ScrollText, Brain, BookMarked, Medal, Timer, Route, Flag } from "lucide-react";
 import { auth, db, firebaseConfigured } from "./firebase";
-import Training from "./Training";
 import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_DEFINITIONS, CATEGORY_BASE_ACHIEVEMENTS, RARITY } from "./achievements";
 
 const starterHabits = [
@@ -1738,8 +1737,7 @@ export default function App() {
     <section className="principle-card"><div className="quote-mark">“</div><p>You have power over your mind — not outside events. Realise this, and you will find strength.</p><span>— Marcus Aurelius, <i>Meditations</i> (paraphrased)</span></section>
     </div>}
     {activeTab !== "Today" && <section className="tab-page">
-      {activeTab === "Performance" && <Training user={user} db={db}/>}
-      {activeTab === "Reading" && <>
+            {activeTab === "Reading" && <>
         <p className="eyebrow">TRAIN THE MIND</p><h1 className="tab-title">Reading library</h1>
         <p className="muted">Track your progress as you read, then move finished books into your completed library.</p>
         <form className="book-form" onSubmit={addBook}>
@@ -1910,7 +1908,7 @@ export default function App() {
 
       </>}
     </section>}
-    <nav className="bottom-nav">{[["Reading",BookOpen],["Performance",Trophy],["Non-negotiables",ShieldCheck],["Today",Target],["Profile",Star]].map(([label,Icon]) => <button type="button" key={label} className={`nav-item ${activeTab===label?"active":""}`} onClick={() => {if(label===activeTab){if(label==="Profile"){if(showRanksPage||socialListView||showMemberLibrary){setShowRanksPage(false);setSocialListView("");setShowMemberLibrary(false);}else{setShowProfileCalendar(false);setShowProfileAchievements(false);setShowProfileLibrary(false);}}else if(label==="Reading"){setBookSearchOpen(false);setBookSearchResults([]);}else if(label==="Non-negotiables"||label==="Today"){setShowAdd(false);setEditingHabitId(null);}}else{tabHistoryRef.current.push(activeTab);window.history.pushState({stoicDiscipline:true,tab:label},"");setActiveTab(label);if(label!=="Profile"){setShowRanksPage(false);setSocialListView("");setShowMemberLibrary(false);}}setError("");setNotice("");window.scrollTo({top:0,behavior:"smooth"});}}><span className="nav-icon-wrap"><Icon size={21}/></span><span>{label}</span></button>)}<a className="nav-item nav-daybook" href="https://joshrpenney.github.io/habit-tracker/" aria-label="Open Daybook"><span className="nav-icon-wrap"><CalendarDays size={21}/></span><span>Daybook</span></a></nav>
+    <nav className="bottom-nav">{[["Reading",BookOpen],["Non-negotiables",ShieldCheck],["Today",Target],["Profile",Star]].map(([label,Icon]) => <button type="button" key={label} className={`nav-item ${activeTab===label?"active":""}`} onClick={() => {if(label===activeTab){if(label==="Profile"){if(showRanksPage||socialListView||showMemberLibrary){setShowRanksPage(false);setSocialListView("");setShowMemberLibrary(false);}else{setShowProfileCalendar(false);setShowProfileAchievements(false);setShowProfileLibrary(false);}}else if(label==="Reading"){setBookSearchOpen(false);setBookSearchResults([]);}else if(label==="Non-negotiables"||label==="Today"){setShowAdd(false);setEditingHabitId(null);}}else{tabHistoryRef.current.push(activeTab);window.history.pushState({stoicDiscipline:true,tab:label},"");setActiveTab(label);if(label!=="Profile"){setShowRanksPage(false);setSocialListView("");setShowMemberLibrary(false);}}setError("");setNotice("");window.scrollTo({top:0,behavior:"smooth"});}}><span className="nav-icon-wrap"><Icon size={21}/></span><span>{label}</span></button>)}<a className="nav-item nav-daybook" href="https://joshrpenney.github.io/habit-tracker/" aria-label="Open Daybook"><span className="nav-icon-wrap"><CalendarDays size={21}/></span><span>Daybook</span></a><a className="nav-item nav-forged" href="https://joshrpenney.github.io/forged-fitness/" aria-label="Open Forged Fitness"><span className="nav-icon-wrap"><Dumbbell size={21}/></span><span>Forged Fitness</span></a></nav>
     <p className="footnote">XP is awarded once per commitment each day. Unticking a commitment does not remove earned XP. Your progress is saved to your private Firebase account.</p>
   </main>;
 }
