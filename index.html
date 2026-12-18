@@ -26,6 +26,15 @@
         var retryKey = "stoic-boot-retry";
         function showFailure(message) {
           if (ready || !root) return;
+          var retried = false;
+          try { retried = sessionStorage.getItem(retryKey) === "1"; } catch (_) {}
+          if (!retried) {
+            try { sessionStorage.setItem(retryKey, "1"); } catch (_) {}
+            var retryUrl = new URL(location.href);
+            retryUrl.searchParams.set("boot", String(Date.now()));
+            location.replace(retryUrl.toString());
+            return;
+          }
           root.innerHTML = '<div style="min-height:100vh;display:grid;place-items:center;padding:28px;background:#151515;color:#e9e2d0;text-align:center;font-family:Arial,sans-serif"><div><div style="color:#c7ad70;letter-spacing:4px">STOIC DISCIPLINE</div><h2>Unable to open your journal</h2><p style="color:#aaa;line-height:1.6">' + message + '</p><button onclick="sessionStorage.removeItem(\'stoic-boot-retry\');location.reload()" style="padding:13px 22px;border:1px solid #c7ad70;border-radius:8px;background:#c7ad70;color:#151515;font-weight:700">Try again</button></div></div>';
         }
         window.addEventListener("error", function (event) {
